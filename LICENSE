@@ -1,0 +1,19 @@
+Planet Genesis（行星創世紀）
+Copyright © 2026 Ascentek.info.ky. All rights reserved.
+
+本倉庫公開原始碼，供瀏覽與個人學習研究。允許下載並執行本遊戲，供個人、非商業試玩。除上述用途外，未經書面同意，不得使用、複製、修改、散布或用於商業目的。依 GitHub 服務條款所允許的瀏覽與 fork 不在此限。
+授權與合作歡迎洽詢：https://ascentek.info
+
+The source code is published for viewing and personal study. You may download and run the game for personal, non-commercial play. Beyond that, no permission is granted to use, copy, modify, distribute, or commercially exploit it without prior written consent, except for viewing and forking as permitted by GitHub's Terms of Service. Licensing and collaboration inquiries are welcome: https://ascentek.info
+
+【意見與貢獻】
+歡迎透過 GitHub Issues 提出意見、想法與問題回報。目前不接受 Pull Request。你在 Issue 中提供的意見、想法或程式片段，視為同意權利人可免費、永久使用、修改、散布及再授權，且無須另行通知或支付報酬。
+
+Feedback, ideas, and bug reports are welcome through GitHub Issues. Pull requests are not accepted at this time. By submitting any feedback, idea, or code snippet in an Issue, you grant the copyright holder a free, perpetual right to use, modify, distribute, and sublicense it, without further notice or compensation.
+
+【免責聲明】
+本專案按「現狀」提供，不負任何明示或默示的擔保責任。在適用法律允許的範圍內，權利人對因下載、執行或使用本專案所產生的任何損害不負責任。
+
+This project is provided "as is", without warranty of any kind, express or implied. To the extent permitted by applicable law, the copyright holder is not liable for any damages arising from downloading, running, or using it.
+
+Third-party components (e.g. Godot Engine, MIT License) remain under their own licenses.

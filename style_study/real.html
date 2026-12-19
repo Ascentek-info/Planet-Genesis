@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planet Genesis 寫實版試作</title>
+<style>body{margin:0;background:#05080b;color:#9ab;font:15px/1.6 "Microsoft JhengHei",system-ui,sans-serif;text-align:center}canvas{width:96%;max-width:1400px;margin-top:14px;border-radius:10px}p{margin:8px}</style>
+<canvas id="cv" width="1400" height="760"></canvas>
+<p>寫實版試作：星球、球形體、鞭毛體、分節體。全部由 Shader 即時計算，沒有圖片素材。</p>
+<script>
+const FS = `
+precision highp float;
+uniform float T;
+const float H = 760.;
+
+float hash(vec3 p){ p = fract(p*.3183099 + vec3(.1,.2,.3)); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float noise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
+  return mix(mix(mix(hash(i), hash(i+vec3(1,0,0)), f.x), mix(hash(i+vec3(0,1,0)), hash(i+vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash(i+vec3(0,0,1)), hash(i+vec3(1,0,1)), f.x), mix(hash(i+vec3(0,1,1)), hash(i+vec3(1,1,1)), f.x), f.y), f.z); }
+float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 6; i++){ s += a*noise(p); p = p*2.03 + 7.1; a *= .5; } return s; }
+mat2 rot(float a){ return mat2(cos(a), sin(a), -sin(a), cos(a)); }
+float smin(float a, float b, float k){ float h = clamp(.5 + .5*(b-a)/k, 0., 1.); return mix(b, a, h) - k*h*(1.-h); }
+float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p-a, ba = b-a; return length(pa - ba*clamp(dot(pa,ba)/dot(ba,ba), 0., 1.)); }
+
+// ── 星球 ──
+vec3 planet(vec2 p, float R, vec3 col){
+  vec3 L = normalize(vec3(-.65, .5, .55));
+  float r = length(p)/R;
+  float halo = exp(-max(r-1., 0.)*22.) * step(1., r);
+  col += vec3(.25,.55,1.) * halo * (.15 + .85*smoothstep(-.4, .7, dot(normalize(vec3(p,0.)), L)));
+  if (r > 1.004) return col;
+  vec3 n = vec3(p/R, sqrt(max(1.-r*r, 0.)));
+  vec3 q = n; q.xz *= rot(T*.05);
+  float h = fbm(q*2.1 + fbm(q*4.)*.9);
+  float land = smoothstep(.545, .56, h);
+  float e = .012;
+  vec3 g = vec3(fbm(q*7.+vec3(e,0,0)) - fbm(q*7.-vec3(e,0,0)), fbm(q*7.+vec3(0,e,0)) - fbm(q*7.-vec3(0,e,0)), 0.) / e;
+  vec3 nb = normalize(n - g*.11*land);
+  float dry = fbm(q*5. + 3.), hi = smoothstep(.57, .72, h);
+  vec3 ground = mix(vec3(.05,.13,.04), vec3(.36,.27,.14), smoothstep(.42,.62,dry));
+  ground = mix(ground, vec3(.26,.23,.21), hi) * (.7 + .6*fbm(q*22.));
+  vec3 sea = mix(vec3(.006,.03,.085), vec3(.02,.17,.24), smoothstep(.47,.555,h));
+  vec3 base = mix(sea, ground, land);
+  base = mix(base, vec3(.85,.9,.94), smoothstep(.74,.82, abs(q.y) + fbm(q*9.)*.14));
+  float day = max(dot(nb, L), 0.);
+  vec3 c = base*(day*1.5 + .025);
+  c += vec3(1.,.9,.7) * pow(max(dot(reflect(-L, n), vec3(0,0,1)), 0.), 40.) * (1.-land) * .55;
+  vec3 cq = n; cq.xz *= rot(T*.075);
+  float cl = smoothstep(.5, .78, fbm(cq*3.2 + vec3(fbm(cq*5.5)*1.6)));
+  float sd = smoothstep(.5, .78, fbm((cq + L*.035)*3.2 + vec3(fbm((cq + L*.035)*5.5)*1.6)));
+  c *= 1. - sd*.4;
+  c = mix(c, vec3(1.)*(max(dot(n,L),0.)*1.15 + .02), cl*.92);
+  float rim = pow(1. - n.z, 2.5), lit = smoothstep(-.25, .6, dot(n, L));
+  c = mix(c, vec3(.3,.6,1.)*lit, rim*.85);
+  c += vec3(1.,.4,.15) * rim * exp(-pow(dot(n,L)*5., 2.)) * .35;
+  return mix(col, c, smoothstep(1.004, .996, r));
+}
+
+// ── 顯微生物：d 為到外膜的距離（像素），in 為內部座標 ──
+vec3 cell(vec3 col, vec2 p, float d, float seed, vec3 tint, float th){
+  float inside = smoothstep(1.5, -1.5, d);
+  float depth = clamp(-d/55., 0., 1.);
+  vec3 q = vec3(p*.055, seed + T*.12);
+  float grain = fbm(q*2.), fine = noise(q*9.);
+  // 細胞質：半透明、邊緣較厚、顆粒散射
+  vec3 body = tint*(.07 + .2*pow(1.-depth, 2.) + .24*smoothstep(.45,.75,grain) + .1*smoothstep(.6,.9,fine));
+  col = mix(col, col*.35 + body, inside*.92);
+  // 胞器：折射邊亮、中心暗
+  for (int i = 0; i < 9; i++){
+    float fi = float(i);
+    vec2 o = (vec2(hash(vec3(seed,fi,1.)), hash(vec3(seed,fi,2.))) - .5) * vec2(th*1.9, th*1.3);
+    o += 2.5*vec2(sin(T*.7+fi*2.), cos(T*.9+fi));
+    float rr = (i == 0 ? th*.34 : 4. + 10.*hash(vec3(seed,fi,3.)));
+    float k = length(p - o)/rr + (noise(vec3(p*.12, fi)) - .5)*.25;
+    float m = smoothstep(1.08, .9, k) * inside;
+    float blur = hash(vec3(seed,fi,4.));
+    vec3 oc = mix(tint*.12, mix(tint, vec3(1.), .25)*.75, pow(clamp(k,0.,1.), 3.));
+    if (i == 0) oc = tint*(.22 + .4*fbm(q*5.)) + vec3(.06);
+    col = mix(col, oc, m*(.85 - .45*blur));
+    col += tint * exp(-pow((k-1.05)*7., 2.)) * .22 * (1.-blur) * inside;
+  }
+  // 雙層膜與外側繞射光暈
+  col += mix(tint, vec3(1.), .55) * exp(-pow(d/1.7, 2.)) * .85;
+  col += tint * exp(-pow((d+7.)/2.2, 2.)) * .35 * (.6 + .8*noise(vec3(p*.2, seed)));
+  col += tint * exp(-max(d, 0.)/11.) * step(0., d) * .2;
+  return col;
+}
+vec3 hairline(vec3 col, float d, vec3 tint, float w, float a){ return col + mix(tint, vec3(1.), .35) * (exp(-pow(d/w, 2.))*a); }
+float wob(vec2 p, float s){ return (noise(vec3(p*.028, s + T*.35)) - .5)*11.; }
+
+vec3 ciliate(vec3 col, vec2 p){
+  if (length(p) > 170.) return col;
+  vec3 tint = vec3(.35,.82,.78); float R = 86.;
+  float a = atan(p.y, p.x), r = length(p);
+  for (int k = -1; k <= 1; k++){
+    float n = 70., id = floor(a/6.28318*n) + float(k);
+    float ca = (id+.5)/n*6.28318, t = clamp((r - R)/26., 0., 1.);
+    float bend = sin(T*5. - id*.55)*.09*t*t + (hash(vec3(id,1,2))-.5)*.08;
+    float dd = abs(atan(sin(a-ca-bend), cos(a-ca-bend)))*r;
+    float len = R + 17. + 11.*hash(vec3(id,3,4));
+    col = hairline(col, dd, tint, .9, .5*(1.-t*.7)*step(R-2., r)*smoothstep(len, len-8., r));
+  }
+  return cell(col, p, r - R + wob(p, 11.), 11., tint, 62.);
+}
+vec3 flagellate(vec3 col, vec2 p){
+  if (length(p) > 250.) return col;
+  vec3 tint = vec3(.86,.74,.38);
+  vec2 q = rot(.38)*p;
+  for (int f = 0; f < 2; f++){
+    float side = f == 0 ? 1. : -1., dmin = 1e3, uu = 0.;
+    vec2 prev = vec2(-92., side*12.);
+    for (int i = 1; i <= 26; i++){
+      float u = float(i)/26.;
+      vec2 cur = vec2(-92. - u*125., side*(12. + u*26.) + sin(u*10. - T*7. + side)*14.*u);
+      float d = seg(q, prev, cur); if (d < dmin){ dmin = d; uu = u; } prev = cur;
+    }
+    col = hairline(col, dmin, tint, 1.5 - uu*.7, .62);
+  }
+  float taper = 1. + .22*clamp(q.x/100., -1., 1.);
+  float d = (length(q/vec2(100., 43.*taper)) - 1.)*43. + wob(q, 23.)*.6;
+  return cell(col, q, d, 23., tint, 47.);
+}
+vec3 segmented(vec3 col, vec2 p){
+  if (abs(p.x) > 220. || abs(p.y) > 120.) return col;
+  vec3 tint = vec3(.85,.42,.62);
+  float d = 1e3;
+  for (int i = 0; i < 5; i++){
+    float fi = float(i), x = -100. + fi*50., y = sin(fi*.9 + T*1.6)*10., s = 1. - abs(fi-1.6)*.11;
+    for (int m = 0; m < 2; m++){
+      float side = m == 0 ? 1. : -1., sw = sin(T*3. + fi*1.1)*9.;
+      vec2 a = vec2(x, y + side*28.*s), b = vec2(x-7.+sw*.5, y + side*(28.*s+22.)), c = vec2(x-21.+sw, y + side*(28.*s+37.));
+      col = hairline(col, seg(p,a,b), tint, 2.1, .32);
+      col = hairline(col, seg(p,b,c), tint, 1.2, .42);
+    }
+    d = smin(d, length((p - vec2(x,y))/vec2(1., 1.08)) - 34.*s, 9.);
+  }
+  float y = sin((p.x+100.)/50.*.9 + T*1.6)*10.;
+  return cell(col, p - vec2(0., y), d + wob(p, 37.)*.45, 37., tint, 42.);
+}
+
+void main(){
+  vec2 px = vec2(gl_FragCoord.x, H - gl_FragCoord.y);
+  // 背景：暗視野，失焦的遠景碎屑與懸浮粒子
+  vec3 col = mix(vec3(.028,.055,.068), vec3(.006,.012,.018), clamp(length(px - vec2(780.,380.))/800., 0., 1.));
+  col += vec3(.02,.038,.045) * smoothstep(.55, .8, fbm(vec3(px*.006, T*.03)));
+  for (int l = 0; l < 3; l++){
+    float cs = l == 0 ? 190. : l == 1 ? 90. : 37.;
+    vec2 q = px + vec2(T*(3.+float(l)*3.), sin(T*.1)*8.), id = floor(q/cs);
+    vec2 o = vec2(hash(vec3(id, float(l))), hash(vec3(id, float(l)+9.)))*.6 + .2;
+    float d = length(q - (id+o)*cs), rr = l == 0 ? 20. : l == 1 ? 6. : 1.5;
+    float disc = smoothstep(rr*1.5, rr*.5, d), ring = exp(-pow((d-rr)/(rr*.22), 2.));
+    col += vec3(.45,.65,.7) * (disc*.035 + ring*(l == 0 ? .02 : .05)) * step(.45, hash(vec3(id, 5.)));
+  }
+  col = planet((px - vec2(285.,380.))*vec2(1.,-1.), 215., col);
+  col = ciliate(col, px - vec2(720.,215.));
+  col = flagellate(col, px - vec2(1140.,240.));
+  col = segmented(col, (px - vec2(925.,560.))/1.15);
+  // 鏡頭：暗角與底片顆粒
+  vec2 uv = px/vec2(1400., H) - .5;
+  col *= 1. - dot(uv,uv)*.55;
+  col += (hash(vec3(px, fract(T))) - .5)*.022;
+  gl_FragColor = vec4(pow(1. - exp(-col*1.5), vec3(.95)), 1.);
+}`;
+const cv = document.getElementById('cv'), gl = cv.getContext('webgl', { preserveDrawingBuffer:true });
+const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)){ document.title = 'ERR ' + gl.getShaderInfoLog(s); document.querySelector('p').textContent = gl.getShaderInfoLog(s); } return s; };
+const pr = gl.createProgram();
+gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));
+gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(pr); gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+const T = gl.getUniformLocation(pr, 'T');
+const draw = t => { gl.uniform1f(T, t); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+const still = new URLSearchParams(location.search).get('t');
+if (still !== null) draw(+still);
+else (function loop(ms){ draw((ms || 0)/1000); requestAnimationFrame(loop); })();
+</script></html>

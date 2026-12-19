@@ -1,0 +1,5 @@
+.godot/
+*.tmp
+captures/
+style_study/*.png
+godot_path.local.bat

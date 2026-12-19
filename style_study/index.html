@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planet Genesis 風格比較</title>
+<style>
+  body{margin:0;background:#1a1a1d;color:#eee;font:15px/1.6 "Microsoft JhengHei",system-ui,sans-serif}
+  h1{font-size:20px;margin:16px 20px 4px} p{margin:0 20px 12px;color:#aaa}
+  section{margin:0 20px 18px}
+  h2{font-size:16px;margin:0 0 6px}
+  h2 small{font-weight:400;color:#aaa;margin-left:10px}
+  canvas{width:100%;max-width:1500px;display:block;border-radius:8px}
+</style>
+<h1>Planet Genesis 風格比較（草稿）</h1>
+<p>四排用的是同一組基因與 seed。由左至右：星球、球形、長形、分節、分節的突變子代。</p>
+<div id="rows"></div>
+<script>
+const TAU = Math.PI * 2;
+const rng = s => () => ((s = (s + 0x6D2B79F5) | 0, s = Math.imul(s ^ (s >>> 15), 1 | s), s ^= s + Math.imul(s ^ (s >>> 7), 61 | s), (s ^ (s >>> 14)) >>> 0) / 4294967296);
+
+const G = [
+  { kind:'sphere',  seed:11, r:74, elong:1.00, seg:1, app:26, shell:true,  hue:172 },
+  { kind:'long',    seed:23, r:50, elong:2.00, seg:1, app:2,  shell:false, hue:38 },
+  { kind:'segment', seed:37, r:40, elong:1.10, seg:5, app:5,  shell:false, hue:322 },
+  { kind:'segment', seed:37, r:39, elong:1.18, seg:7, app:7,  shell:true,  hue:300 },
+];
+
+// 由基因算出幾何；所有風格共用
+function body(g, t){
+  const R = rng(g.seed), parts = [];
+  const lumps = [R()*TAU, R()*TAU];
+  const blob = (cx, cy, rx, ry, ang) => {
+    const p = [];
+    for (let i = 0; i < 72; i++){
+      const a = i / 72 * TAU;
+      const k = 1 + .035*Math.sin(3*a + lumps[0] + t*1.6) + .025*Math.sin(5*a + lumps[1] - t*2.1);
+      const x = Math.cos(a)*rx*k, y = Math.sin(a)*ry*k;
+      p.push([cx + x*Math.cos(ang) - y*Math.sin(ang), cy + x*Math.sin(ang) + y*Math.cos(ang)]);
+    }
+    return { pts:p, cx, cy, rx, ry, ang };
+  };
+  const hairs = [];
+  if (g.seg > 1){
+    const step = g.r*1.12, x0 = -(g.seg-1)*step/2;
+    for (let i = 0; i < g.seg; i++){
+      const x = x0 + i*step, y = Math.sin(i*.9 + t*2)*11;
+      const s = 1 - Math.abs(i - (g.seg-1)*.4)/g.seg*.55;
+      parts.push(blob(x, y, g.r*s*g.elong*.72, g.r*s*.82, Math.cos(i*.9 + t*2)*.18));
+      if (i < g.app) for (const d of [-1, 1]){
+        const b = [x, y + d*g.r*s*.75], w = Math.sin(t*3 + i)*9;
+        hairs.push([b, [x - 8 + w, y + d*(g.r*s + 18)], [x - 20 + w*1.5, y + d*(g.r*s + 34)]]);
+      }
+    }
+  } else {
+    const rx = g.r*g.elong, ry = g.kind === 'long' ? g.r*.78 : g.r;
+    const ang = g.kind === 'long' ? -.38 : 0;
+    parts.push(blob(0, 0, rx, ry, ang));
+    if (g.kind === 'sphere') for (let i = 0; i < g.app; i++){
+      const a = i/g.app*TAU, w = Math.sin(t*3 + i*1.7)*.13;
+      const q = (rad, da) => [Math.cos(a+da)*rad, Math.sin(a+da)*rad];
+      hairs.push([q(g.r*.98, 0), q(g.r*1.18, w*.5), q(g.r*1.36, w)]);
+    } else for (let i = 0; i < g.app; i++){
+      const d = i ? .28 : -.28, h = [];
+      for (let k = 0; k <= 12; k++){
+        const u = k/12, x = -rx - u*92, y = d*34*(1+u) + Math.sin(u*8 - t*5 + i)*13*u;
+        h.push([x*Math.cos(ang) - y*Math.sin(ang), x*Math.sin(ang) + y*Math.cos(ang)]);
+      }
+      hairs.push(h);
+    }
+  }
+  const organs = [];
+  for (const p of parts){
+    const n = g.seg > 1 ? 3 : 11;
+    for (let i = 0; i < n; i++){
+      const a = R()*TAU, d = Math.sqrt(R())*.64;
+      const x = Math.cos(a)*p.rx*d, y = Math.sin(a)*p.ry*d;
+      organs.push({ x:p.cx + x*Math.cos(p.ang) - y*Math.sin(p.ang) + Math.sin(t + i)*1.5,
+                    y:p.cy + x*Math.sin(p.ang) + y*Math.cos(p.ang) + Math.cos(t*1.3 + i)*1.5,
+                    r:3 + R()*(i ? 6 : 14) });
+    }
+  }
+  return { parts, hairs, organs };
+}
+
+const path = (c, pts, close = true) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (close) c.closePath(); };
+const circle = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); };
+const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
+
+// 星球的地表：同一組大陸，各風格自己上色
+const LAND = (() => { const R = rng(7); return Array.from({length:9}, () => ({ lon:R()*TAU, lat:(R()-.5)*2, r:22 + R()*36, s:R()*99|0 })); })();
+function land(c, rad, t, fn){
+  for (const l of LAND){
+    const lon = l.lon + t*.12, front = Math.cos(lon);
+    if (front < 0) continue;
+    const R = rng(l.s), x = Math.sin(lon)*Math.cos(l.lat*.9)*rad, y = Math.sin(l.lat*.9)*rad;
+    const pts = Array.from({length:14}, (_, i) => { const a = i/14*TAU, k = .6 + R()*.65; return [x + Math.cos(a)*l.r*k*(.3 + .7*front), y + Math.sin(a)*l.r*k*.75]; });
+    fn(pts);
+  }
+}
+
+const STYLES = [
+  { name:'A　暗視野顯微鏡', note:'半透明、發光、深海感', bg(c,w,h){
+      const g = c.createRadialGradient(w/2,h/2,40,w/2,h/2,w*.6); g.addColorStop(0,'#0c1c26'); g.addColorStop(1,'#03070b'); c.fillStyle=g; c.fillRect(0,0,w,h);
+      const R = rng(5); c.fillStyle='rgba(170,220,235,.22)'; for (let i=0;i<220;i++){ circle(c,R()*w,R()*h,R()*1.7); c.fill(); } },
+    life(c,g,b){
+      c.globalCompositeOperation='lighter'; c.lineCap='round';
+      for (const h of b.hairs){ path(c,h,false); c.strokeStyle=hsl(g.hue,90,70,.5); c.lineWidth=2; c.stroke(); }
+      for (const p of b.parts){
+        const gr = c.createRadialGradient(p.cx,p.cy,0,p.cx,p.cy,Math.max(p.rx,p.ry)*1.05);
+        gr.addColorStop(0,hsl(g.hue,80,45,.10)); gr.addColorStop(.75,hsl(g.hue,85,50,.22)); gr.addColorStop(1,hsl(g.hue,95,68,.55));
+        path(c,p.pts); c.fillStyle=gr; c.shadowColor=hsl(g.hue,100,60); c.shadowBlur=26; c.fill();
+        c.strokeStyle=hsl(g.hue,100,82,.85); c.lineWidth=g.shell?5:1.6; c.stroke();
+        if (g.shell){ c.save(); c.setLineDash([2,7]); c.translate(p.cx,p.cy); c.scale(.86,.86); c.translate(-p.cx,-p.cy); path(c,p.pts); c.lineWidth=3; c.stroke(); c.restore(); }
+      }
+      for (const o of b.organs){ circle(c,o.x,o.y,o.r); c.fillStyle=hsl(g.hue+45,100,72,.55); c.shadowColor=hsl(g.hue+45,100,60); c.shadowBlur=12; c.fill(); }
+    },
+    planet(c,t){
+      const r=112; c.shadowColor='#3fd6ff'; c.shadowBlur=50; circle(c,0,0,r); c.fillStyle='#07243a'; c.fill(); c.shadowBlur=0;
+      c.save(); circle(c,0,0,r); c.clip(); land(c,r,t,p=>{ path(c,p); c.fillStyle='rgba(60,190,160,.35)'; c.fill(); c.strokeStyle='#8ff5de'; c.lineWidth=1.5; c.stroke(); });
+      const g=c.createRadialGradient(-35,-40,20,0,0,r); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,6,14,.8)'); c.fillStyle=g; c.fillRect(-r,-r,2*r,2*r); c.restore();
+      circle(c,0,0,r); c.strokeStyle='rgba(150,235,255,.8)'; c.lineWidth=2; c.stroke(); } },
+
+  { name:'B　博物學圖鑑', note:'墨線＋水彩＋紙張，像古典科學圖版', bg(c,w,h){
+      c.fillStyle='#efe6d0'; c.fillRect(0,0,w,h); const R=rng(9);
+      for (let i=0;i<2600;i++){ c.fillStyle=`rgba(120,95,55,${R()*.09})`; c.fillRect(R()*w,R()*h,1+R()*3,1); }
+      c.strokeStyle='rgba(70,55,35,.5)'; c.lineWidth=1.5; c.strokeRect(14,14,w-28,h-28); c.strokeRect(20,20,w-40,h-40); },
+    life(c,g,b){
+      const R=rng(g.seed+1), ink=a=>`rgba(48,36,28,${a})`;
+      c.lineCap='round';
+      for (const h of b.hairs){ path(c,h,false); c.strokeStyle=ink(.8); c.lineWidth=1.3; c.stroke(); }
+      for (const p of b.parts){
+        path(c,p.pts); c.fillStyle='#f1e8d4'; c.fill();
+        c.globalCompositeOperation='multiply';
+        for (let k=0;k<3;k++){ c.save(); c.translate((R()-.5)*7,(R()-.5)*7); path(c,p.pts); c.fillStyle=hsl(g.hue,42,62,.28); c.fill(); c.restore(); }
+        c.save(); path(c,p.pts); c.clip(); c.strokeStyle=ink(.35); c.lineWidth=.8;
+        for (let i=0;i<150;i++){ const a=.2+R()*1.9, d=.66+R()*.34, x=p.cx+Math.cos(a)*p.rx*d, y=p.cy+Math.sin(a)*p.ry*d; c.beginPath(); c.moveTo(x,y); c.lineTo(x+5,y-6); c.stroke(); }
+        c.restore(); c.globalCompositeOperation='source-over';
+        path(c,p.pts); c.strokeStyle=ink(.9); c.lineWidth=g.shell?3.4:1.8; c.stroke();
+        if (g.shell){ c.save(); c.translate(p.cx,p.cy); c.scale(.86,.86); c.translate(-p.cx,-p.cy); path(c,p.pts); c.lineWidth=1; c.stroke(); c.restore(); }
+      }
+      for (const o of b.organs){ circle(c,o.x,o.y,o.r*.85); c.fillStyle=hsl(g.hue+40,45,45,.45); c.fill(); c.strokeStyle=ink(.75); c.lineWidth=1; c.stroke(); }
+    },
+    planet(c,t){
+      const r=112, R=rng(3); circle(c,0,0,r); c.fillStyle='#b9cbc4'; c.fill();
+      c.save(); circle(c,0,0,r); c.clip(); c.strokeStyle='rgba(48,70,80,.3)'; c.lineWidth=.8;
+      for (let y=-r;y<r;y+=7){ c.beginPath(); c.moveTo(-r,y); c.bezierCurveTo(-40,y+5,40,y-5,r,y); c.stroke(); }
+      land(c,r,t,p=>{ path(c,p); c.fillStyle='#d5bf8c'; c.fill(); c.strokeStyle='#4a3524'; c.lineWidth=1.5; c.stroke(); });
+      for (let i=0;i<900;i++){ const x=R()*r*2-r, y=R()*r*2-r; if (x*.8+y > 25+R()*60){ c.fillStyle='rgba(48,36,28,.55)'; c.fillRect(x,y,1.5,1.5); } }
+      c.restore(); circle(c,0,0,r); c.strokeStyle='#30241c'; c.lineWidth=2.5; c.stroke(); circle(c,0,0,r+9); c.lineWidth=.8; c.stroke(); } },
+
+  { name:'C　扁平賽璐珞', note:'平塗、硬邊陰影、粗輪廓，手機上最清楚', bg(c,w,h){
+      c.fillStyle='#223456'; c.fillRect(0,0,w,h); const R=rng(4);
+      c.fillStyle='#2b4069'; for (let i=0;i<34;i++){ circle(c,R()*w,R()*h,10+R()*46); c.fill(); } },
+    life(c,g,b){
+      const line=hsl(g.hue,55,14); c.lineJoin='round'; c.lineCap='round';
+      for (const h of b.hairs){ path(c,h,false); c.strokeStyle=line; c.lineWidth=10; c.stroke(); c.strokeStyle=hsl(g.hue,75,70); c.lineWidth=4; c.stroke(); }
+      for (const p of b.parts){ path(c,p.pts); c.strokeStyle=line; c.lineWidth=g.shell?15:9; c.stroke(); }
+      for (const p of b.parts){
+        path(c,p.pts); c.fillStyle=hsl(g.hue,68,44); c.fill();
+        c.save(); path(c,p.pts); c.clip();
+        c.translate(-p.rx*.16,-p.ry*.2); path(c,p.pts); c.fillStyle=hsl(g.hue,75,60); c.fill(); c.restore();
+        c.save(); c.translate(p.cx - p.rx*.4, p.cy - p.ry*.5); c.rotate(-.6); c.beginPath(); c.ellipse(0,0,p.rx*.24,p.ry*.11,0,0,TAU); c.fillStyle='rgba(255,255,255,.8)'; c.fill(); c.restore();
+        if (g.shell){ path(c,p.pts); c.strokeStyle=hsl(g.hue,85,82); c.lineWidth=4; c.stroke(); }
+      }
+      for (const o of b.organs){ circle(c,o.x,o.y,o.r*.9); c.fillStyle=hsl(g.hue+55,90,70); c.fill(); c.strokeStyle=line; c.lineWidth=2.5; c.stroke(); }
+    },
+    planet(c,t){
+      const r=112; circle(c,0,0,r+16); c.fillStyle='rgba(130,210,255,.18)'; c.fill(); circle(c,0,0,r); c.fillStyle='#3fa7d6'; c.fill();
+      c.save(); circle(c,0,0,r); c.clip(); land(c,r,t,p=>{ path(c,p); c.fillStyle='#8cc86a'; c.fill(); c.strokeStyle='#2f6b4a'; c.lineWidth=3; c.stroke(); });
+      c.beginPath(); c.rect(-200,-200,400,400); c.arc(-30,-34,128,0,TAU,true); c.fillStyle='rgba(16,30,80,.42)'; c.fill(); c.restore();
+      circle(c,0,0,r); c.strokeStyle='#0f1d38'; c.lineWidth=7; c.stroke(); } },
+];
+// D 像素：拿 C 的畫面縮到 1/6 再放大，並限制色階
+STYLES.push({ name:'D　像素', note:'復古掌機感（由 C 降解析度得到的示意）', pixel:true, bg:STYLES[2].bg, life:STYLES[2].life, planet:STYLES[2].planet });
+
+const W = 1500, H = 320, X = [150, 430, 710, 990, 1310], S = [1, 1, .95, .82, .66];
+const rows = STYLES.map(st => {
+  const sec = document.createElement('section');
+  sec.innerHTML = `<h2>${st.name}<small>${st.note}</small></h2><canvas width="${W}" height="${H}"></canvas>`;
+  document.getElementById('rows').append(sec);
+  const out = sec.querySelector('canvas').getContext('2d');
+  let low = null;
+  if (st.pixel){ low = document.createElement('canvas'); low.width = W/5; low.height = H/5; }
+  return { st, out, low };
+});
+
+function draw(t){
+  for (const { st, out, low } of rows){
+    const c = low ? low.getContext('2d', { willReadFrequently:true }) : out;
+    c.save(); if (low) c.scale(.2, .2);
+    c.clearRect(0,0,W,H); st.bg(c,W,H);
+    c.save(); c.translate(X[0], H/2); st.planet(c,t); c.restore();
+    G.forEach((g,i) => { c.save(); c.translate(X[i+1], H/2); c.scale(S[i+1], S[i+1]); st.life(c,g,body(g,t)); c.restore(); });
+    c.restore();
+    if (low){
+      const im = c.getImageData(0,0,low.width,low.height), d = im.data;
+      for (let i=0;i<d.length;i+=4) for (let k=0;k<3;k++) d[i+k] = Math.round(d[i+k]/48)*48;
+      c.putImageData(im,0,0); out.imageSmoothingEnabled = false; out.drawImage(low,0,0,W,H);
+    }
+  }
+}
+const still = new URLSearchParams(location.search).get('t');
+if (still !== null) draw(+still);
+else (function loop(ms){ draw((ms||0)/1000); requestAnimationFrame(loop); })();
+</script>
+</html>

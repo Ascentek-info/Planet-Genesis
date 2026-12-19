@@ -1,0 +1,50 @@
+{
+  "rules_version": "sim-9",
+  "note": "全部是遊戲調校參數，不代表真實氣候、化學或生物學。",
+  "days_per_tick": 1,
+  "base_variables": ["carbon", "silicon", "hydrogen", "oxygen", "nitrogen", "sulfur", "phosphorus", "iron", "methane", "ammonia", "starlight", "geoheat", "radiation_flux"],
+  "element_variables": ["carbon", "silicon", "hydrogen", "oxygen", "nitrogen", "sulfur", "phosphorus", "iron", "methane", "ammonia"],
+  "energy_variables": ["starlight", "geoheat", "radiation_flux"],
+  "gravity": 0.5,
+  "impact": {"mean_years": 200, "grace_years": 20, "cooldown_years": 50, "major_share": 0.2, "dust_decay": 0.995,
+    "elements": ["carbon", "nitrogen", "phosphorus", "sulfur", "iron"],
+    "minor": {"dust": 0.12, "loss": 0.3, "wipe": 0.0, "element": 0.05},
+    "major": {"dust": 0.3, "loss": 0.6, "wipe": 0.6, "shell_wipe": 0.4, "element": 0.1}},
+  "orbit": {"year_days": 365, "temperature_amplitude": 0.08},
+  "scenarios": {
+    "earth_ocean": {"label": "類地海洋", "threat": {"note": "恆星緩慢增亮，數百年後星球會越來越熱。", "drifts": [{"key": "starlight", "per_day": 5e-06, "warn": {"above": 0.6, "code": "star_bright"}}]}, "base": {"carbon":0.5,"silicon":0.3,"hydrogen":0.7,"oxygen":0.5,"nitrogen":0.5,"sulfur":0.2,"phosphorus":0.4,"iron":0.3,"methane":0.05,"ammonia":0.05,"starlight":0.45,"geoheat":0.15,"radiation_flux":0.35}},
+    "hot_mineral": {"label": "高溫礦物", "base": {"carbon":0.5,"silicon":0.6,"hydrogen":0.55,"oxygen":0.35,"nitrogen":0.4,"sulfur":0.8,"phosphorus":0.4,"iron":0.7,"methane":0.1,"ammonia":0.05,"starlight":0.72,"geoheat":0.6,"radiation_flux":0.5}},
+    "ice_ocean": {"label": "冰下海洋", "threat": {"note": "內部熱會慢慢衰退，冰層下的海可能再度結凍。", "drifts": [{"key": "geoheat", "per_day": -2.3e-05, "warn": {"below": 0.55, "code": "geoheat_low"}}]}, "base": {"carbon":0.5,"silicon":0.5,"hydrogen":0.75,"oxygen":0.45,"nitrogen":0.4,"sulfur":0.45,"phosphorus":0.35,"iron":0.5,"methane":0.15,"ammonia":0.05,"starlight":0.06,"geoheat":0.9,"radiation_flux":0.3}},
+    "sulfur_cloud": {"label": "硫酸雲層", "threat": {"note": "恆星逐漸增亮，雲層會越來越熱。", "drifts": [{"key": "starlight", "per_day": 2e-05, "warn": {"above": 0.75, "code": "star_bright"}}]}, "base": {"carbon":0.8,"silicon":0.4,"hydrogen":0.55,"oxygen":0.4,"nitrogen":0.35,"sulfur":0.9,"phosphorus":0.3,"iron":0.35,"methane":0.05,"ammonia":0.05,"starlight":0.6,"geoheat":0.4,"radiation_flux":0.3}},
+    "red_dwarf": {"label": "紅矮星風暴", "threat": {"note": "不定時的耀斑風暴，輻射會瞬間飆高。", "flares": {"mean_years": 12, "grace_years": 5, "strength": 0.35, "decay": 0.98}}, "base": {"carbon":0.5,"silicon":0.4,"hydrogen":0.7,"oxygen":0.4,"nitrogen":0.45,"sulfur":0.3,"phosphorus":0.4,"iron":0.4,"methane":0.1,"ammonia":0.05,"starlight":0.3,"geoheat":0.3,"radiation_flux":0.85}},
+    "titan": {"label": "甲烷湖衛星", "threat": {"note": "陽光把甲烷慢慢分解掉，湖會一點一點乾涸。", "drifts": [{"key": "methane", "per_day": -1.5e-05, "warn": {"below": 0.35, "code": "methane_low"}}]}, "base": {"carbon":0.6,"silicon":0.3,"hydrogen":0.5,"oxygen":0.2,"nitrogen":0.7,"sulfur":0.2,"phosphorus":0.3,"iron":0.2,"methane":0.7,"ammonia":0.6,"starlight":0.05,"geoheat":0.3,"radiation_flux":0.2}},
+    "random": {"label": "隨機", "base_range": {"carbon":[0.3,0.7],"silicon":[0.1,0.7],"hydrogen":[0.4,0.8],"oxygen":[0.25,0.7],"nitrogen":[0.25,0.7],"sulfur":[0.1,0.8],"phosphorus":[0.2,0.6],"iron":[0.1,0.7],"methane":[0,0.4],"ammonia":[0,0.5],"starlight":[0.15,0.8],"geoheat":[0,0.7],"radiation_flux":[0.1,0.8]}},
+    "frozen": {"label": "低溫冰封", "base": {"carbon":0.5,"silicon":0.3,"hydrogen":0.7,"oxygen":0.5,"nitrogen":0.5,"sulfur":0.2,"phosphorus":0.4,"iron":0.3,"methane":0.05,"ammonia":0.05,"starlight":0.08,"geoheat":0.05,"radiation_flux":0.35}}
+  },
+  "environment": {
+    "alpha": 0.02,
+    "liquid_windows": {"gain": 1.6, "ammonia": {"freeze": 0.08, "liquid_from": 0.12, "liquid_to": 0.30, "boil": 0.38}, "methane": {"freeze": 0.02, "liquid_from": 0.05, "liquid_to": 0.20, "boil": 0.28}},
+    "temperature": {"offset": 0.08, "starlight": 0.8, "geoheat": 0.08, "carbon": 0.08, "methane": 0.05},
+    "water": {"subsurface_from": 0.4, "subsurface_gain": 0.35, "subsurface_cap": 0.45, "gain": 1.6, "freeze": 0.15, "liquid_from": 0.28, "liquid_to": 0.72, "boil": 0.95},
+    "oxidation": {"offset": 0.2, "oxygen": 0.6, "iron": -0.3, "sulfur": -0.1, "methane": -0.2},
+    "resource": {"weights": {"carbon": 0.3, "nitrogen": 0.25, "phosphorus": 0.25, "sulfur": 0.15, "methane": 0.05}, "limiting": ["carbon", "nitrogen", "phosphorus"], "limiting_share": 0.5},
+    "radiation": {"offset": 0.1, "radiation_flux": 0.6, "starlight": 0.2, "oxygen": -0.3}
+  },
+  "metabolisms": {
+    "photo": {"label":"光合","latin":"Photo","color":[0.62,0.88,0.45],"desc":"光能自營：利用恆星光合成","weights":{"starlight":1.8}},
+    "chemo": {"label":"化能","latin":"Chemo","color":[1,0.72,0.38],"desc":"化能自營：氧化硫、鐵等無機物","weights":{"sulfur":0.8,"iron":0.8}},
+    "methano": {"label":"甲烷","latin":"Methano","color":[0.55,0.78,0.95],"desc":"甲烷代謝：以氫與甲烷為能量，不耐氧","weights":{"methane":2.2,"hydrogen":0.3}},
+    "thermo": {"label":"熱泉","latin":"Thermo","color":[1,0.5,0.42],"desc":"地熱自營：依附星球內部的熱，不怕地表溫度","weights":{"geoheat":1.8},"thermal_widen":1.5},
+    "radio": {"label":"嗜輻射","latin":"Radio","color":[0.85,0.45,0.85],"desc":"吃輻射：用黑色素把游離輻射轉成能量（虛構）","weights":{"radiation_flux":1.2},"radiation_block":0.6},
+    "litho": {"label":"食岩","latin":"Litho","color":[0.78,0.7,0.55],"desc":"食岩自營：啃食矽酸鹽岩石，生活在地下","weights":{"silicon":1.1,"iron":0.3},"thermal_widen":1.3},
+    "hetero": {"label":"異營","latin":"Hetero","color":[0.78,0.58,1],"desc":"異營：攝食其他生物","heterotroph":true}
+  },
+  "ecology": {"grazing": 0.06, "shell_guard": 0.5, "symbiosis_boost": 0.5, "symbiosis_need": 0.02, "symbiosis_scale": 8000, "dormancy_shield": 0.75, "dormancy_birth_cost": 0.3, "impact_dormancy_shield": 0.6},
+  "solvents": {"water": {"label": "水", "env": "water", "efficiency": 1.0}, "ammonia": {"label": "氨", "env": "ammonia_sea", "efficiency": 0.85}, "methane": {"label": "甲烷", "env": "methane_sea", "efficiency": 0.7}},
+  "min_pool_for_shift": 0.3,
+  "origin": {"min_water": 0.35, "min_resource": 0.2, "min_temperature": 0.1, "max_temperature": 0.85, "max_radiation": 0.7, "stable_ticks": 200, "chance": 0.01, "population": 800},
+  "population": {"capacity": 60000, "hetero_share": 0.25, "birth_base": 0.02, "birth_scale": 0.12, "death": 0.004, "stress": 0.05, "cross_competition": 0.94, "max": 2000000},
+  "costs": {"shell_radiation_block": 0.6, "shell_birth": 0.85, "size_birth": 0.3, "size_compete": 0.3, "appendage_compete": 0.2, "elongation_compete": 0.12, "elongation_birth": 0.05, "segment_compete": 0.0, "segment_birth": 0.06, "appendage_death": 0.0015, "radiation_limit": 0.4, "radiation_width": 0.35, "oxidation_width": 0.2},
+  "mutation": {"chance": 0.006, "radiation_boost": 2.0, "min_population": 1600, "founders": 600, "min_distance": 2.0, "min_fitness": 0.25, "metabolism_shift": 0.06, "solvent_shift": 0.05, "max_active": 100},
+  "extinction": {"threshold": 100, "ticks": 30}
+}

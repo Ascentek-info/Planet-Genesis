@@ -1,0 +1,24 @@
+{
+  "rules_version": "genome-1",
+  "note": "虛擬基因，遊戲調校參數，不代表真實 DNA 或生命化學。silicon 為虛構設定。",
+  "genes": [
+    {"key": "chemistry_type",     "label": "化學類型", "type": "enum",  "values": ["carbon", "silicon_speculative"], "default": "carbon", "visual": true,  "mutable": false},
+    {"key": "body_size",          "label": "體型",     "type": "float", "min": 0.0, "max": 1.0, "default": 0.5,  "step": 0.12, "visual": true, "mutable": true},
+    {"key": "elongation",         "label": "細長",     "type": "float", "min": 1.0, "max": 2.6, "default": 1.0,  "step": 0.22, "visual": true, "mutable": true},
+    {"key": "symmetry",           "label": "對稱瓣數", "type": "int",   "min": 0,   "max": 8,   "default": 0,    "step": 1,    "visual": true, "mutable": true},
+    {"key": "segment_count",      "label": "節數",     "type": "int",   "min": 1,   "max": 8,   "default": 1,    "step": 1,    "visual": true, "mutable": true},
+    {"key": "appendage_count",    "label": "附肢數",   "type": "int",   "min": 0,   "max": 40,  "default": 24,   "step": 3,    "visual": true, "mutable": true},
+    {"key": "shell",              "label": "外殼",     "type": "bool",  "default": false, "visual": true, "mutable": true},
+    {"key": "transparency",       "label": "透明度",   "type": "float", "min": 0.0, "max": 1.0, "default": 0.3,  "step": 0.15, "visual": true, "mutable": true},
+    {"key": "luminescence",       "label": "發光",     "type": "float", "min": 0.0, "max": 1.0, "default": 0.3,  "step": 0.15, "visual": true, "mutable": true},
+    {"key": "hue",                "label": "色相",     "type": "float", "min": 0.0, "max": 1.0, "default": 0.48, "step": 0.06, "visual": true, "mutable": true, "wrap": true},
+    {"key": "metabolism_type",    "label": "代謝",     "type": "enum",  "values": ["chemo", "photo", "methano", "thermo", "radio", "litho", "hetero"], "default": "chemo", "visual": false, "mutable": false},
+    {"key": "thermal_optimum",    "label": "最適溫度", "type": "float", "min": 0.0, "max": 1.0, "default": 0.5,  "step": 0.08, "visual": false, "mutable": true},
+    {"key": "thermal_tolerance",  "label": "溫度耐受", "type": "float", "min": 0.05,"max": 0.5, "default": 0.2,  "step": 0.04, "visual": false, "mutable": true},
+    {"key": "oxidation_tolerance","label": "氧化耐受", "type": "float", "min": 0.0, "max": 1.0, "default": 0.3,  "step": 0.08, "visual": false, "mutable": true},
+    {"key": "solvent",           "label": "溶劑",     "type": "enum",  "values": ["water", "ammonia", "methane"], "default": "water", "visual": false, "mutable": false},
+    {"key": "symbiosis",         "label": "共生傾向", "type": "float", "min": 0.0, "max": 1.0, "default": 0.0,  "step": 0.2,  "visual": false, "mutable": true},
+    {"key": "dormancy",          "label": "孢子休眠", "type": "float", "min": 0.0, "max": 1.0, "default": 0.0,  "step": 0.2,  "visual": false, "mutable": true},
+    {"key": "reproduction_rate",  "label": "繁殖率",   "type": "float", "min": 0.01,"max": 1.0, "default": 0.3,  "step": 0.06, "visual": false, "mutable": true}
+  ]
+}
